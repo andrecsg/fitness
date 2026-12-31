@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icone %}
 {% block titulo %}Sequência{% endblock %}
 {% macro dias(n) %}{{ n }} <small>{{ 'dia' if n == 1 else 'dias' }}</small>{% endmacro %}
 {% macro intervalo(b) %}{% if b[0] %}{{ b[1]|data }} a {{ b[2]|data }}{% else %}–{% endif %}{% endmacro %}
@@ -7,7 +8,7 @@
 <div class="cartoes quatro">
   {% for l in linhas %}
   <section class="cartao">
-    <h2>{{ l.nome }}</h2>
+    <h2>{{ icone(l.chave) }}{{ l.nome }}</h2>
     <p class="fraco">Sequência atual</p>
     <p class="valor">{{ dias(l.atual[0]) }}</p>
     <p class="fraco">{{ intervalo(l.atual) }}</p>
@@ -24,7 +25,7 @@
     <thead><tr><th>Meta</th>{% for d in ultimos %}<th>{{ d|dia_semana }}<br>{{ d.strftime('%d/%m') }}</th>{% endfor %}</tr></thead>
     <tbody>
       {% for l in linhas %}
-      <tr><th>{{ l.nome }}</th>{% for s in l.dias %}<td><span class="ponto {{ s }}" title="{{ simbolos[s][1] }}" role="img" aria-label="{{ simbolos[s][1] }}">{{ simbolos[s][0] }}</span></td>{% endfor %}</tr>
+      <tr><th>{{ icone(l.chave) }}{{ l.nome }}</th>{% for s in l.dias %}<td><span class="ponto {{ s }}" title="{{ simbolos[s][1] }}" role="img" aria-label="{{ simbolos[s][1] }}">{{ simbolos[s][0] }}</span></td>{% endfor %}</tr>
       {% endfor %}
     </tbody>
   </table>

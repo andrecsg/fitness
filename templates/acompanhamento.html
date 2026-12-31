@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icone %}
 {% from "_selo.html" import selo with context %}
 {% block titulo %}Acompanhamento{% endblock %}
 {% block corpo %}
@@ -26,7 +27,7 @@
   {% for m in METRICAS.values() %}
   {% set v = r.get(m.chave) %}
   <section class="cartao">
-    <h2>{{ m.nome }}</h2>
+    <h2>{{ icone(m.chave) }}{{ m.nome }}</h2>
     <p class="valor">{{ v|num }} <small>{{ m.unidade }}</small></p>
     <p>{{ selo(faixa(m.chave, v)) }}</p>
     <div class="medidor"><i class="{{ faixa(m.chave, v) or '' }}" style="width: {{ [100, 100 * (v or 0) / m.meta]|min }}%"></i></div>
@@ -41,7 +42,7 @@
 <div class="cartoes">
   {% for m in METRICAS.values() %}
   <section class="cartao">
-    <h2>{{ m.nome }}</h2>
+    <h2>{{ icone(m.chave) }}{{ m.nome }}</h2>
     <p class="valor">{{ resumo[m.chave].total|num }} <small>{{ m.unidade }} no total</small></p>
     <p class="fraco">Média por dia com registro: {{ resumo[m.chave].media|num }} {{ m.unidade }}<br>
       Dias na meta: {{ resumo[m.chave].metas }}</p>
@@ -51,7 +52,7 @@
 <p class="legenda">Faixas: {% for f in FAIXAS %}{{ selo(f) }} {% endfor %}</p>
 {% for c in graficos %}
 <section class="cartao">
-  <h2>{% if visao == 'ano' %}{{ c.nome }}: média diária por mês ({{ c.unidade }}){% else %}{{ c.nome }} por dia{% if c.chave != 'passos' %} ({{ c.unidade }}){% endif %}{% endif %}</h2>
+  <h2>{{ icone(c.chave) }}{% if visao == 'ano' %}{{ c.nome }}: média diária por mês ({{ c.unidade }}){% else %}{{ c.nome }} por dia{% if c.chave != 'passos' %} ({{ c.unidade }}){% endif %}{% endif %}</h2>
   <div class="grafico"><canvas id="g-{{ c.chave }}" role="img" aria-label="{{ c.nome }}{{ ': média diária por mês' if visao == 'ano' else ' por dia' }}. Os valores estão na tabela abaixo."></canvas></div>
 </section>
 {% endfor %}

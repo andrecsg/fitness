@@ -1,12 +1,27 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icone %}
 {% from "_selo.html" import selo with context %}
-{% block titulo %}Top 10{% endblock %}
+{% block titulo %}Top {{ topo }}{% endblock %}
 {% block corpo %}
-<div class="barra"><h1>Top 10: seus melhores dias</h1></div>
+<div class="barra">
+  <h1>Top {{ topo }}: {{ titulo }}</h1>
+  <div class="grupo">
+    {% for f, nome in filtros.items() %}
+    <a class="botao" href="{{ url_for('ranking', topo=topo, filtro=f, data=ref) }}" {% if f == filtro %}aria-current="true"{% endif %}>{{ nome }}</a>
+    {% endfor %}
+  </div>
+  {% if filtro != 'total' %}
+  <div class="grupo">
+    {% if anterior %}<a class="botao" href="{{ url_for('ranking', topo=topo, filtro=filtro, data=anterior) }}">← Anterior</a>{% endif %}
+    <a class="botao" href="{{ url_for('ranking', topo=topo, filtro=filtro) }}">{{ 'Mês atual' if filtro == 'mes' else 'Ano atual' }}</a>
+    {% if proximo %}<a class="botao" href="{{ url_for('ranking', topo=topo, filtro=filtro, data=proximo) }}">Próximo →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
 <div class="cartoes">
   {% for m in METRICAS.values() %}
   <section class="cartao rolagem">
-    <h2>{{ m.nome }}</h2>
+    <h2>{{ icone(m.chave) }}{{ m.nome }}</h2>
     {% if rankings[m.chave] %}
     <table>
       <thead><tr><th>Nº</th><th class="n">Valor ({{ m.unidade }})</th><th>Faixa</th><th>Data</th></tr></thead>
@@ -21,12 +36,12 @@
     <table>
       <tbody>
         {% for t in medias_topo[m.chave] %}
-        <tr><th>Top {{ t.topo }}{% if t.dias < t.topo %}<br><small class="fraco">só {{ t.dias }} {{ 'dia' if t.dias == 1 else 'dias' }} até agora</small>{% endif %}</th>
+        <tr><th>Top {{ t.topo }}{% if t.dias < t.topo %}<br><small class="fraco">só {{ t.dias }} {{ 'dia' if t.dias == 1 else 'dias' }} {{ 'no período' if proximo else 'até agora' }}</small>{% endif %}</th>
           <td class="n"><b>{{ t.media|num }}</b></td><td>{{ selo(faixa(m.chave, t.media)) }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
-    {% else %}<p class="fraco">Ainda não há registros.</p>{% endif %}
+    {% else %}<p class="fraco">{{ 'Ainda não há registros.' if filtro == 'total' else 'Sem registros neste período.' }}</p>{% endif %}
   </section>
   {% endfor %}
 </div>

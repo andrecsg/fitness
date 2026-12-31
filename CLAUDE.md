@@ -27,13 +27,14 @@ Valores totais por dia:
 - Calorias são as gastas em atividade, não o gasto total do dia (que inclui o metabolismo basal).
 - **Meta completa:** dia em que as 3 métricas (passos, calorias e tempo ativo) atingem a meta. A meta de cada métrica é no mínimo a faixa azul: 10.000 passos, 500 kcal e 100 minutos.
 - Defina faixas e metas em um único lugar do código; nunca repita esses números em templates ou JavaScript.
+- Cada métrica tem um ícone em `templates/_icone.html` (tênis em movimento, chama e cronômetro), usado ao lado do nome nos dashboards.
 - Mostre o nome da faixa junto com a cor, sem depender só da cor.
 
 ## Telas
 
 1. **Acompanhamento:** visões diária, semanal, mensal e anual. A diária mostra valor, faixa e quanto falta para a meta de cada métrica. A semanal e a mensal mostram a evolução por dia, totais, médias e número de dias com meta completa. A anual mostra a média diária de cada mês.
 2. **Médias:** média diária de cada métrica por semana (últimas 12) ou por mês (últimos 12), com comparação entre o período atual e o anterior.
-3. **Ranking top 10:** os 10 melhores dias de cada métrica (passos, calorias, tempo ativo), com posição, valor e data. Em caso de empate, a data mais antiga vem primeiro. Abaixo, a média dos 10, 50 e 100 melhores dias; se houver menos dias registrados, usa os existentes e avisa quantos são.
+3. **Rankings Top 10, Top 50 e Top 100:** três páginas com o mesmo template (`/ranking`, `/ranking/50`, `/ranking/100`), com os melhores dias de cada métrica (passos, calorias, tempo ativo), com posição, valor e data. Em caso de empate, a data mais antiga vem primeiro. Abaixo, a média dos 10, 50 e 100 melhores dias; se houver menos dias registrados, usa os existentes e avisa quantos são. Filtros Mês, Ano e Total (padrão), com navegação entre períodos; no filtro Mês só aparece a média do Top 10, pois um mês não chega a 50 dias.
 4. **Sequência:** dias consecutivos com a meta atingida, para cada métrica e para a meta completa. Mostra a sequência atual e o recorde, com as datas de início e fim.
 5. **Registro:** inserir, editar e excluir os totais do dia. Ordem dos campos pedida pelo usuário: passos, tempo ativo, calorias.
 

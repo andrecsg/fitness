@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icone.html" import icone %}
 {% from "_selo.html" import selo with context %}
 {% block titulo %}Médias{% endblock %}
 {% set nome_periodo = 'semana' if visao == 'semana' else 'mês' %}
@@ -15,7 +16,7 @@
   {% for m in METRICAS.values() %}
   {% set a, b = atual.medias[m.chave], anterior.medias[m.chave] %}
   <section class="cartao">
-    <h2>{{ m.nome }}</h2>
+    <h2>{{ icone(m.chave) }}{{ m.nome }}</h2>
     <p class="fraco">{{ 'Esta semana' if visao == 'semana' else 'Este mês' }}, até agora</p>
     <p class="valor">{{ a|num }} <small>{{ m.unidade }} por dia</small></p>
     <p>{{ selo(faixa(m.chave, a)) }}</p>
@@ -28,7 +29,7 @@
 <p class="legenda">Faixas da média: {% for f in FAIXAS %}{{ selo(f) }} {% endfor %}</p>
 {% for c in graficos %}
 <section class="cartao">
-  <h2>{{ c.nome }}: média diária ({{ c.unidade }}), {{ 'últimas 12 semanas' if visao == 'semana' else 'últimos 12 meses' }}</h2>
+  <h2>{{ icone(c.chave) }}{{ c.nome }}: média diária ({{ c.unidade }}), {{ 'últimas 12 semanas' if visao == 'semana' else 'últimos 12 meses' }}</h2>
   <div class="grafico"><canvas id="g-{{ c.chave }}" role="img" aria-label="{{ c.nome }}: média diária por {{ nome_periodo }}. Os valores estão na tabela abaixo."></canvas></div>
 </section>
 {% endfor %}

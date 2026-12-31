@@ -11,9 +11,14 @@
     <div class="conteudo">
       <strong>Fitness Dashboard</strong>
       <nav>
-        {% for rota, nome in [('acompanhamento', 'Acompanhamento'), ('medias', 'Médias'), ('ranking', 'Top 10'), ('sequencia', 'Sequência'), ('registro', 'Registro')] %}
-        <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}aria-current="page"{% endif %}>{{ nome }}</a>
-        {% endfor %}
+        {% macro item(rota, nome) %}
+        <a href="{{ url_for(rota, **kwargs) }}" {% if request.endpoint == rota and (request.view_args or {}) == kwargs %}aria-current="page"{% endif %}>{{ nome }}</a>
+        {% endmacro %}
+        {{ item('acompanhamento', 'Acompanhamento') }}
+        {{ item('medias', 'Médias') }}
+        {% for n in TOPOS %}{{ item('ranking', 'Top %d' % n, topo=n) }}{% endfor %}
+        {{ item('sequencia', 'Sequência') }}
+        {{ item('registro', 'Registro') }}
       </nav>
     </div>
   </header>

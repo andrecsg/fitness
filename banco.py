@@ -28,12 +28,16 @@ def criar_tabelas(caminho):
         con.close()
 
 
+def limites_iso(ini, fim):
+    """Limites para BETWEEN; None deixa o lado aberto."""
+    return ini.isoformat() if ini else "", fim.isoformat() if fim else "9999-12-31"
+
+
 def dias(con, ini=None, fim=None):
     """Retorna {data: {métrica: valor}} apenas para dias com registro."""
     resultado = {}
     consulta = "SELECT data, metrica, valor FROM medicoes WHERE data BETWEEN ? AND ?"
-    limites = (ini.isoformat() if ini else "", fim.isoformat() if fim else "9999-12-31")
-    for r in con.execute(consulta, limites):
+    for r in con.execute(consulta, limites_iso(ini, fim)):
         resultado.setdefault(date.fromisoformat(r["data"]), {})[r["metrica"]] = r["valor"]
     return resultado
 
@@ -59,9 +63,9 @@ def salvar_dia(con, dia, valores):
                 )
 
 
-def melhores_dias(con, metrica, limite):
+def melhores_dias(con, metrica, limite, ini=None, fim=None):
     return con.execute(
-        """SELECT data, valor FROM medicoes WHERE metrica = ? AND valor > 0
+        """SELECT data, valor FROM medicoes WHERE metrica = ? AND valor > 0 AND data BETWEEN ? AND ?
            ORDER BY valor DESC, data ASC LIMIT ?""",
-        (metrica, limite),
+        (metrica, *limites_iso(ini, fim), limite),
     ).fetchall()

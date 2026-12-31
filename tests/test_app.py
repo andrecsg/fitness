@@ -80,6 +80,46 @@ def test_medias_dos_melhores_dias(cliente, con):
     assert pagina.count("só 60 dias até agora") == 1
 
 
+def test_filtro_do_ranking(cliente, con):
+    banco.salvar_dia(con, date(2024, 12, 31), {"passos": 41000})
+    banco.salvar_dia(con, date(2025, 1, 31), {"passos": 32000})
+    banco.salvar_dia(con, date(2025, 2, 1), {"passos": 23000})
+    banco.salvar_dia(con, date(2025, 2, 28), {"passos": 14000})
+    banco.salvar_dia(con, date(2025, 3, 1), {"passos": 15500})
+
+    def valores(url):
+        pagina = cliente.get(url).text
+        return [v for v in ("41.000", "32.000", "23.000", "15.500", "14.000") if f"<b>{v}</b>" in pagina]
+
+    todos = ["41.000", "32.000", "23.000", "15.500", "14.000"]
+    assert valores("/ranking") == valores("/ranking?filtro=total&data=2025-02-10") == todos
+    assert valores("/ranking?filtro=x") == todos
+    assert valores("/ranking?filtro=ano&data=2025-02-10") == todos[1:]
+    assert valores("/ranking?filtro=mes&data=2025-02-10") == ["23.000", "14.000"]
+    mes = cliente.get("/ranking?filtro=mes&data=2025-02-10").text
+    assert "fevereiro de 2025" in mes and "<b>18.500</b>" in mes
+    assert "<th>Top 50" not in mes
+    assert "<th>Top 50" in cliente.get("/ranking?filtro=ano&data=2025-02-10").text
+    assert "Sem registros neste período." in cliente.get("/ranking?filtro=mes&data=2023-05-01").text
+
+
+def test_paginas_top_50_e_100(cliente, con):
+    for i in range(110):
+        banco.salvar_dia(con, date(2025, 1, 1) + timedelta(days=i), {"passos": 1000 + i})
+    for topo, url in ((10, "/ranking"), (50, "/ranking/50"), (100, "/ranking/100")):
+        pagina = cliente.get(url).text
+        assert f"<h1>Top {topo}: todo o período</h1>" in pagina
+        assert f"<td>{topo}º</td>" in pagina and f"<td>{topo + 1}º</td>" not in pagina
+        assert pagina.count('aria-current="page"') == 1
+        assert f'aria-current="page">Top {topo}</a>' in pagina
+    # Os filtros e a navegação continuam na mesma página.
+    pagina = cliente.get("/ranking/50?filtro=mes&data=2025-02-10").text
+    assert "<td>28º</td>" in pagina and "<td>29º</td>" not in pagina
+    assert "/ranking/50?filtro=ano&amp;data=2025-02-10" in pagina
+    assert "/ranking/50?filtro=mes&amp;data=2025-01-31" in pagina
+    assert cliente.get("/ranking/20").status_code == 404
+
+
 def test_visao_anual_mostra_media_por_mes(cliente, con):
     banco.salvar_dia(con, date(2025, 2, 1), {"passos": 12000, "calorias": 600, "tempo": 120})
     banco.salvar_dia(con, date(2025, 2, 28), {"passos": 7001})
@@ -149,7 +189,8 @@ def test_todas_as_paginas_abrem(cliente, con, com_dados):
         banco.salvar_dia(con, HOJE, {"passos": 12345, "calorias": 600, "tempo": 120})
         banco.salvar_dia(con, HOJE - timedelta(days=1), {"passos": 100})
     for url in ["/", "/?visao=semana", "/?visao=mes", "/?visao=ano", "/?visao=x&data=y", "/?data=2000-01-01",
-                "/medias", "/medias?visao=mes", "/ranking", "/sequencia", "/registro"]:
+                "/medias", "/medias?visao=mes", "/ranking", "/ranking?filtro=mes", "/ranking?filtro=ano",
+                "/ranking?filtro=mes&data=2000-01-01", "/sequencia", "/registro"]:
         assert cliente.get(url).status_code == 200, url
     if com_dados:
         assert "12.345" in cliente.get("/").text

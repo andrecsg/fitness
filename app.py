@@ -22,7 +22,8 @@ DIAS_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
          "agosto", "setembro", "outubro", "novembro", "dezembro"]
 VISOES = {"dia": "Diário", "semana": "Semanal", "mes": "Mensal", "ano": "Anual"}
-MEDIAS_TOPO = (10, 50, 100)
+TOPOS = (10, 50, 100)
+FILTROS_RANKING = {"mes": "Mês", "ano": "Ano", "total": "Total"}
 
 
 # ---------- formatação e leitura de valores ----------
@@ -110,7 +111,7 @@ def criar_app(caminho_banco=None):
     app.add_template_filter(fmt_num, "num")
     app.add_template_filter(fmt_data, "data")
     app.add_template_filter(lambda d: DIAS_SEMANA[d.weekday()], "dia_semana")
-    app.context_processor(lambda: {"METRICAS": METRICAS, "FAIXAS": FAIXAS, "faixa": regras.faixa})
+    app.context_processor(lambda: {"METRICAS": METRICAS, "FAIXAS": FAIXAS, "TOPOS": TOPOS, "faixa": regras.faixa})
 
     @app.teardown_appcontext
     def fechar(_erro):
@@ -191,17 +192,38 @@ def criar_app(caminho_banco=None):
         periodos, graficos = resumir_periodos(visao, limites, registros)
         return render_template("medias.html", visao=visao, periodos=periodos, graficos=graficos)
 
-    @app.get("/ranking")
-    def ranking():
+    @app.get("/ranking", defaults={"topo": 10})
+    @app.get("/ranking/<int:topo>")
+    def ranking(topo):
+        if topo not in TOPOS:
+            abort(404)
+        hoje = date.today()
+        filtro = request.args.get("filtro", "total")
+        if filtro not in FILTROS_RANKING:
+            filtro = "total"
+        ref = ler_data(request.args.get("data")) or hoje
+        ini, fim = (None, None) if filtro == "total" else regras.periodo(filtro, ref)
+        titulo = {
+            "mes": f"{MESES[ref.month - 1]} de {ref.year}", "ano": str(ref.year), "total": "todo o período",
+        }[filtro]
+        # Um mês nunca chega a 50 dias, então só a média do Top 10 faz sentido nele.
+        topos = TOPOS[:1] if filtro == "mes" else TOPOS
+        anterior = ini - timedelta(days=1) if ini else None
         rankings, medias_topo = {}, {}
         for chave in METRICAS:
-            melhores = banco.melhores_dias(con(), chave, max(MEDIAS_TOPO))
+            melhores = banco.melhores_dias(con(), chave, max(TOPOS), ini, fim)
             valores = [r["valor"] for r in melhores]
-            rankings[chave] = melhores[:10]
+            rankings[chave] = melhores[:topo]
             medias_topo[chave] = [
-                {"topo": n, "dias": len(valores[:n]), "media": regras.media(valores[:n])} for n in MEDIAS_TOPO
+                {"topo": n, "dias": len(valores[:n]), "media": regras.media(valores[:n])} for n in topos
             ]
-        return render_template("ranking.html", rankings=rankings, medias_topo=medias_topo)
+        return render_template(
+            "ranking.html",
+            rankings=rankings, medias_topo=medias_topo, filtro=filtro, filtros=FILTROS_RANKING,
+            titulo=titulo, ref=ref, topo=topo,
+            anterior=anterior if anterior and anterior >= DATA_MINIMA else None,
+            proximo=fim + timedelta(days=1) if fim and fim < hoje else None,
+        )
 
     @app.get("/sequencia")
     def sequencia():
