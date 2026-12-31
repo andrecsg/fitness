@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_selo.html" import selo with context %}
+{% block titulo %}Acompanhamento{% endblock %}
+{% block corpo %}
+<div class="barra">
+  <h1>{{ titulo }}</h1>
+  <div class="grupo">
+    {% for v, nome in visoes.items() %}
+    <a class="botao" href="{{ url_for('acompanhamento', visao=v, data=ref) }}" {% if v == visao %}aria-current="true"{% endif %}>{{ nome }}</a>
+    {% endfor %}
+  </div>
+  <div class="grupo">
+    {% if anterior %}<a class="botao" href="{{ url_for('acompanhamento', visao=visao, data=anterior) }}">← Anterior</a>{% endif %}
+    <a class="botao" href="{{ url_for('acompanhamento', visao=visao) }}">Hoje</a>
+    {% if proximo %}<a class="botao" href="{{ url_for('acompanhamento', visao=visao, data=proximo) }}">Próximo →</a>{% endif %}
+  </div>
+</div>
+
+{% if visao == 'dia' %}
+{% set r = registros.get(ini, {}) %}
+<p class="destaque">
+  {% if meta_completa(r) %}<b>✓ Meta completa:</b> as 3 métricas chegaram à meta.
+  {% else %}{% set ns = namespace(n=0) %}{% for c in graficos %}{% if c.valores[0] is not none and c.valores[0] >= c.meta %}{% set ns.n = ns.n + 1 %}{% endif %}{% endfor %}<b>{{ ns.n }} de 3</b> métricas na meta.{% endif %}
+</p>
+<div class="cartoes">
+  {% for m in METRICAS.values() %}
+  {% set v = r.get(m.chave) %}
+  <section class="cartao">
+    <h2>{{ m.nome }}</h2>
+    <p class="valor">{{ v|num }} <small>{{ m.unidade }}</small></p>
+    <p>{{ selo(faixa(m.chave, v)) }}</p>
+    <div class="medidor"><i class="{{ faixa(m.chave, v) or '' }}" style="width: {{ [100, 100 * (v or 0) / m.meta]|min }}%"></i></div>
+    <p class="fraco">Meta: {{ m.meta|num }} {{ m.unidade }}.
+      {% if v is none %}{% elif v >= m.meta %}Atingida.{% else %}Faltam {{ (m.meta - v)|num }}.{% endif %}</p>
+  </section>
+  {% endfor %}
+</div>
+<p><a class="botao principal" href="{{ url_for('registro', data=ini) }}">Registrar ou editar este dia</a></p>
+{% else %}
+<p class="destaque"><b>{{ completos }}</b> {{ 'dia' if completos == 1 else 'dias' }} com meta completa no período.</p>
+<div class="cartoes">
+  {% for m in METRICAS.values() %}
+  <section class="cartao">
+    <h2>{{ m.nome }}</h2>
+    <p class="valor">{{ resumo[m.chave].total|num }} <small>{{ m.unidade }} no total</small></p>
+    <p class="fraco">Média por dia com registro: {{ resumo[m.chave].media|num }} {{ m.unidade }}<br>
+      Dias na meta: {{ resumo[m.chave].metas }}</p>
+  </section>
+  {% endfor %}
+</div>
+<p class="legenda">Faixas: {% for f in FAIXAS %}{{ selo(f) }} {% endfor %}</p>
+{% for c in graficos %}
+<section class="cartao">
+  <h2>{{ c.nome }} por dia{% if c.chave != 'passos' %} ({{ c.unidade }}){% endif %}</h2>
+  <div class="grafico"><canvas id="g-{{ c.chave }}" role="img" aria-label="{{ c.nome }} por dia. Os valores estão na tabela abaixo."></canvas></div>
+</section>
+{% endfor %}
+<section class="cartao rolagem">
+  <h2>Valores por dia</h2>
+  <table>
+    <thead><tr><th>Data</th>{% for m in METRICAS.values() %}<th class="n">{{ m.rotulo }}</th>{% endfor %}<th>Meta completa</th></tr></thead>
+    <tbody>
+      {% for d in datas if d <= hoje %}
+      {% set r = registros.get(d, {}) %}
+      <tr>
+        <td><a href="{{ url_for('acompanhamento', data=d) }}">{{ d|dia_semana }} {{ d|data }}</a></td>
+        {% for chave in METRICAS %}
+        <td class="n">{% if chave in r %}{{ r[chave]|num }} {{ selo(faixa(chave, r[chave])) }}{% else %}<span class="fraco">Sem registro</span>{% endif %}</td>
+        {% endfor %}
+        <td>{{ '✓ Sim' if meta_completa(r) else 'Não' if r else '–' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+<script type="application/json" id="dados">{{ graficos|tojson }}</script>
+<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='graficos.js') }}"></script>
+{% endif %}
+{% endblock %}

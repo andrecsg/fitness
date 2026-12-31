@@ -1,0 +1,79 @@
+/* As cores das faixas são também usadas pelos gráficos (graficos.js). */
+:root {
+  --fundo: #f4f5f7;
+  --superficie: #ffffff;
+  --texto: #191919;
+  --texto-fraco: #5c6068;
+  --linha: #e4e6ea;
+  --acao: #1f3a5f;
+  --ouro: #c47f00;
+  --azul: #2a6fdb;
+  --verde: #157347;
+  --amarelo: #f0d000;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, sans-serif; }
+.conteudo { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+header { background: var(--acao); color: #fff; }
+header .conteudo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; padding-block: 10px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+nav a { color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 6px; }
+nav a:hover, nav a[aria-current] { background: rgb(255 255 255 / .18); }
+main { padding-block: 20px 48px !important; }
+h1 { font-size: 1.5rem; margin: 0; flex: 1 1 auto; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+a { color: #1d57b0; }
+p { margin: 0 0 8px; }
+hr { border: 0; border-top: 1px solid var(--linha); margin: 12px 0; }
+:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+
+.barra { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 16px; }
+.grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.botao { display: inline-block; font: inherit; font-size: .925rem; padding: 6px 12px; border: 1px solid #c3c7ce;
+  border-radius: 6px; background: var(--superficie); color: var(--texto); text-decoration: none; cursor: pointer; }
+.botao:hover { background: #eceef2; }
+.botao[aria-current], .principal { background: var(--acao); border-color: var(--acao); color: #fff; }
+.principal:hover { background: #2b4d7c; }
+
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-bottom: 16px; }
+.quatro { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); }
+.cartao { background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.cartoes .cartao { margin: 0; }
+.cartoes th, .cartoes td { padding-inline: 5px; }
+.valor { font-size: 2.1rem; font-weight: 600; line-height: 1.2; }
+.valor small { font-size: .95rem; font-weight: 400; color: var(--texto-fraco); }
+.fraco { color: var(--texto-fraco); font-size: .925rem; }
+.destaque { font-size: 1.1rem; margin-bottom: 16px; }
+.aviso, .erro { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+.aviso { background: #e3f1e9; }
+.erro { background: #fbe4e4; color: #8c1c1c; }
+
+.selo { display: inline-flex; align-items: center; gap: 6px; font-size: .925rem; white-space: nowrap; }
+.cor { width: 12px; height: 12px; border-radius: 50%; }
+.ouro { background: var(--ouro); }
+.azul { background: var(--azul); }
+.verde { background: var(--verde); }
+.amarelo { background: var(--amarelo); }
+.medidor { height: 10px; border-radius: 5px; background: var(--linha); overflow: hidden; margin: 8px 0; }
+.medidor i { display: block; height: 100%; border-radius: 5px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0; font-size: .925rem; }
+.grafico { position: relative; height: 240px; }
+
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+thead th { font-size: .85rem; color: var(--texto-fraco); }
+.n { text-align: right; font-variant-numeric: tabular-nums; }
+td.n .selo { margin-left: 8px; min-width: 84px; }
+.historico th, .historico td { padding: 6px; }
+.historico thead th:not(:first-child), .historico td { text-align: center; }
+.ponto { display: inline-block; width: 26px; height: 26px; line-height: 26px; border-radius: 6px; text-align: center; background: var(--linha); }
+.ponto.ok { background: var(--acao); color: #fff; }
+.ponto.vazio { background: none; }
+
+.formulario { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 8px; }
+label { display: grid; gap: 4px; font-size: .925rem; }
+.formulario label { flex: 1 1 200px; }
+label.linha { display: flex; align-items: center; gap: 8px; }
+input { font: inherit; padding: 7px 10px; border: 1px solid #8f959f; border-radius: 6px; background: #fff; color: inherit; min-width: 0; }

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_selo.html" import selo with context %}
+{% block titulo %}Top 10{% endblock %}
+{% block corpo %}
+<div class="barra"><h1>Top 10: seus melhores dias</h1></div>
+<div class="cartoes">
+  {% for m in METRICAS.values() %}
+  <section class="cartao rolagem">
+    <h2>{{ m.nome }}</h2>
+    {% if rankings[m.chave] %}
+    <table>
+      <thead><tr><th>Nº</th><th class="n">Valor ({{ m.unidade }})</th><th>Faixa</th><th>Data</th></tr></thead>
+      <tbody>
+        {% for r in rankings[m.chave] %}
+        <tr><td>{{ loop.index }}º</td><td class="n"><b>{{ r.valor|num }}</b></td><td>{{ selo(faixa(m.chave, r.valor)) }}</td>
+          <td><a href="{{ url_for('acompanhamento', data=r.data) }}">{{ r.data|data }}</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="fraco">Ainda não há registros.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

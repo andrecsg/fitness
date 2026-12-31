@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_selo.html" import selo with context %}
+{% block titulo %}Médias{% endblock %}
+{% set nome_periodo = 'semana' if visao == 'semana' else 'mês' %}
+{% block corpo %}
+<div class="barra">
+  <h1>Média diária por {{ nome_periodo }}</h1>
+  <div class="grupo">
+    <a class="botao" href="{{ url_for('medias', visao='semana') }}" {% if visao == 'semana' %}aria-current="true"{% endif %}>Semanal</a>
+    <a class="botao" href="{{ url_for('medias', visao='mes') }}" {% if visao == 'mes' %}aria-current="true"{% endif %}>Mensal</a>
+  </div>
+</div>
+{% set atual, anterior = periodos[-1], periodos[-2] %}
+<div class="cartoes">
+  {% for m in METRICAS.values() %}
+  {% set a, b = atual.medias[m.chave], anterior.medias[m.chave] %}
+  <section class="cartao">
+    <h2>{{ m.nome }}</h2>
+    <p class="fraco">{{ 'Esta semana' if visao == 'semana' else 'Este mês' }}, até agora</p>
+    <p class="valor">{{ a|num }} <small>{{ m.unidade }} por dia</small></p>
+    <p>{{ selo(faixa(m.chave, a)) }}</p>
+    <p class="fraco">{{ 'Semana anterior' if visao == 'semana' else 'Mês anterior' }}: {{ b|num }}{% if b is not none %} {{ m.unidade }}{% endif %}
+      {%- if a is not none and b is not none %}<br>
+      {% if a > b %}▲ {{ (a - b)|num }} a mais{% elif a < b %}▼ {{ (b - a)|num }} a menos{% else %}Mesma média{% endif %}{% endif %}</p>
+  </section>
+  {% endfor %}
+</div>
+<p class="legenda">Faixas da média: {% for f in FAIXAS %}{{ selo(f) }} {% endfor %}</p>
+{% for c in graficos %}
+<section class="cartao">
+  <h2>{{ c.nome }}: média diária ({{ c.unidade }}), {{ 'últimas 12 semanas' if visao == 'semana' else 'últimos 12 meses' }}</h2>
+  <div class="grafico"><canvas id="g-{{ c.chave }}" role="img" aria-label="{{ c.nome }}: média diária por {{ nome_periodo }}. Os valores estão na tabela abaixo."></canvas></div>
+</section>
+{% endfor %}
+<section class="cartao rolagem">
+  <h2>Médias por {{ nome_periodo }}</h2>
+  <table>
+    <thead><tr><th>Período</th>{% for m in METRICAS.values() %}<th class="n">{{ m.rotulo }}</th>{% endfor %}<th class="n">Dias com registro</th></tr></thead>
+    <tbody>
+      {% for p in periodos|reverse %}
+      <tr>
+        <td><a href="{{ url_for('acompanhamento', visao=visao, data=p.ini) }}">{{ p.nome }}</a></td>
+        {% for chave in METRICAS %}
+        <td class="n">{% if p.medias[chave] is not none %}{{ p.medias[chave]|num }} {{ selo(faixa(chave, p.medias[chave])) }}{% else %}<span class="fraco">Sem registro</span>{% endif %}</td>
+        {% endfor %}
+        <td class="n">{{ p.dias }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="fraco">A média de cada métrica considera apenas os dias em que ela foi registrada.</p>
+</section>
+<script type="application/json" id="dados">{{ graficos|tojson }}</script>
+<script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='graficos.js') }}"></script>
+{% endblock %}

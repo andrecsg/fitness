@@ -1,0 +1,18 @@
+# Dados pessoais: nunca versionar
+*.db
+*.db-*
+*.sqlite*
+*.bak
+*.csv
+*.zip
+.env*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Configuração local
+.claude/settings.local.json

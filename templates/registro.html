@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Registro{% endblock %}
+{% macro campo(nome, rotulo, valor) %}
+<label>{{ rotulo }}<input name="{{ nome }}" value="{{ '' if valor is none else valor }}" inputmode="numeric" autocomplete="off"></label>
+{% endmacro %}
+{% block corpo %}
+<div class="barra">
+  <h1>Registro de {{ dia|data }}</h1>
+  <form method="get" class="grupo">
+    <label class="linha">Escolher outro dia
+      <input type="date" name="data" value="{{ dia }}" min="2000-01-01" max="{{ hoje }}"></label>
+    <button class="botao">Abrir</button>
+  </form>
+</div>
+{% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+
+<section class="cartao">
+  <h2>Totais do dia</h2>
+  <form method="post" action="{{ url_for('salvar_dia') }}" class="formulario">
+    <input type="hidden" name="data" value="{{ dia }}">
+    {% for m in METRICAS.values() %}{{ campo(m.chave, m.rotulo, form_dia.get(m.chave, '')) }}{% endfor %}
+    <button class="botao principal">Salvar totais</button>
+  </form>
+  <p class="fraco">Copie os totais que aparecem no relógio. Campo vazio significa sem registro.</p>
+</section>
+{% endblock %}

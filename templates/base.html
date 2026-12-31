@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}{% endblock %} · Fitness Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div class="conteudo">
+      <strong>Fitness Dashboard</strong>
+      <nav>
+        {% for rota, nome in [('acompanhamento', 'Acompanhamento'), ('medias', 'Médias'), ('ranking', 'Top 10'), ('sequencia', 'Sequência'), ('registro', 'Registro')] %}
+        <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}aria-current="page"{% endif %}>{{ nome }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  <main class="conteudo">
+    {% for m in get_flashed_messages() %}<p class="aviso" role="status">{{ m }}</p>{% endfor %}
+    {% block corpo %}{% endblock %}
+  </main>
+</body>
+</html>

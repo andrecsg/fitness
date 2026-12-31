@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Sequência{% endblock %}
+{% macro dias(n) %}{{ n }} <small>{{ 'dia' if n == 1 else 'dias' }}</small>{% endmacro %}
+{% macro intervalo(b) %}{% if b[0] %}{{ b[1]|data }} a {{ b[2]|data }}{% else %}–{% endif %}{% endmacro %}
+{% block corpo %}
+<div class="barra"><h1>Sequência de dias na meta</h1></div>
+<div class="cartoes quatro">
+  {% for l in linhas %}
+  <section class="cartao">
+    <h2>{{ l.nome }}</h2>
+    <p class="fraco">Sequência atual</p>
+    <p class="valor">{{ dias(l.atual[0]) }}</p>
+    <p class="fraco">{{ intervalo(l.atual) }}</p>
+    <hr>
+    <p>Recorde: <b>{{ l.recorde[0] }} {{ 'dia' if l.recorde[0] == 1 else 'dias' }}</b></p>
+    <p class="fraco">{{ intervalo(l.recorde) }}</p>
+  </section>
+  {% endfor %}
+</div>
+<section class="cartao rolagem">
+  <h2>Últimos 14 dias</h2>
+  {% set simbolos = {'ok': ('✓', 'Meta atingida'), 'abaixo': ('✕', 'Abaixo da meta'), 'vazio': ('–', 'Sem registro'), 'andamento': ('…', 'Hoje, em andamento')} %}
+  <table class="historico">
+    <thead><tr><th>Meta</th>{% for d in ultimos %}<th>{{ d|dia_semana }}<br>{{ d.strftime('%d/%m') }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for l in linhas %}
+      <tr><th>{{ l.nome }}</th>{% for s in l.dias %}<td><span class="ponto {{ s }}" title="{{ simbolos[s][1] }}" role="img" aria-label="{{ simbolos[s][1] }}">{{ simbolos[s][0] }}</span></td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="legenda">{% for s in simbolos %}<span><span class="ponto {{ s }}">{{ simbolos[s][0] }}</span> {{ simbolos[s][1] }}</span> {% endfor %}</p>
+</section>
+<p class="fraco">Metas diárias: {% for m in METRICAS.values() %}{{ m.meta|num }} {{ m.unidade }}{{ ', ' if not loop.last }}{% endfor %}. A meta completa exige as três no mesmo dia. O dia de hoje não quebra a sequência; um dia passado sem registro quebra.</p>
+{% endblock %}
