@@ -70,15 +70,19 @@ def con():
 
 
 def resumir_periodos(visao, limites, registros):
-    """Média diária de cada métrica por semana ou mês, com os dados dos gráficos."""
+    """Média diária de cada métrica por semana, mês ou ano, com os dados dos gráficos."""
     periodos = []
     for ini, fim in limites:
+        nome, rotulo = {
+            "semana": (f"{fmt_data(ini)} a {fmt_data(fim)}", f"{ini:%d/%m}"),
+            "mes": (f"{MESES[ini.month - 1]} de {ini.year}", f"{MESES[ini.month - 1][:3]}/{ini:%y}"),
+            "ano": (str(ini.year), str(ini.year)),
+        }[visao]
         dias = [r for d, r in registros.items() if ini <= d <= fim]
         periodos.append({
             "ini": ini,
-            "nome": f"{fmt_data(ini)} a {fmt_data(fim)}" if visao == "semana"
-            else f"{MESES[ini.month - 1]} de {ini.year}",
-            "rotulo": f"{ini:%d/%m}" if visao == "semana" else f"{MESES[ini.month - 1][:3]}/{ini:%y}",
+            "nome": nome,
+            "rotulo": rotulo,
             "dias": len(dias),
             "completos": sum(regras.meta_completa(r) for r in dias),
             "medias": {c: regras.media([r[c] for r in dias if c in r]) for c in METRICAS},
@@ -184,11 +188,19 @@ def criar_app(caminho_banco=None):
 
     @app.get("/medias")
     def medias():
-        visao = "mes" if request.args.get("visao") == "mes" else "semana"
-        limites = [regras.periodo(visao, date.today())]
-        while len(limites) < 12:
+        hoje = date.today()
+        visao = request.args.get("visao")
+        if visao not in ("mes", "ano"):
+            visao = "semana"
+        registros = banco.dias(con())
+        quantidade = 12
+        if visao == "ano":
+            # Do primeiro ano com registro até o atual; no mínimo 2, para comparar com o anterior.
+            primeiro = min(registros, default=hoje).year
+            quantidade = min(12, max(2, hoje.year - primeiro + 1))
+        limites = [regras.periodo(visao, hoje)]
+        while len(limites) < quantidade:
             limites.insert(0, regras.periodo(visao, limites[0][0] - timedelta(days=1)))
-        registros = banco.dias(con(), limites[0][0], limites[-1][1])
         periodos, graficos = resumir_periodos(visao, limites, registros)
         return render_template("medias.html", visao=visao, periodos=periodos, graficos=graficos)
 

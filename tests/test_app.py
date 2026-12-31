@@ -172,6 +172,22 @@ def test_media_ignora_dias_sem_registro(cliente, con):
     assert "Mês anterior: 60 min" in pagina
 
 
+def test_medias_por_ano(cliente, con):
+    # Sem registros antigos, mostra o ano atual e o anterior.
+    assert cliente.get("/medias?visao=ano").text.count("/?visao=ano&amp;data=") == 2
+    ano = HOJE.year
+    banco.salvar_dia(con, date(ano, 1, 1), {"passos": 11111})
+    banco.salvar_dia(con, date(ano - 1, 1, 1), {"passos": 12000, "tempo": 60})
+    banco.salvar_dia(con, date(ano - 1, 12, 31), {"passos": 6001})
+    banco.salvar_dia(con, date(ano - 3, 5, 1), {"passos": 7000})
+    pagina = cliente.get("/medias?visao=ano").text
+    assert "Média diária por ano" in pagina and "Este ano, até agora" in pagina
+    assert "11.111 <small>passos por dia" in pagina
+    assert "Ano anterior: 9.001 passos" in pagina
+    assert "2.110 a mais" in pagina
+    assert pagina.count("/?visao=ano&amp;data=") == 4  # inclui o ano sem registro
+
+
 def test_banco_antigo_mantem_atividades(tmp_path):
     caminho = tmp_path / "antigo.db"
     c = banco.conectar(caminho)
@@ -189,7 +205,7 @@ def test_todas_as_paginas_abrem(cliente, con, com_dados):
         banco.salvar_dia(con, HOJE, {"passos": 12345, "calorias": 600, "tempo": 120})
         banco.salvar_dia(con, HOJE - timedelta(days=1), {"passos": 100})
     for url in ["/", "/?visao=semana", "/?visao=mes", "/?visao=ano", "/?visao=x&data=y", "/?data=2000-01-01",
-                "/medias", "/medias?visao=mes", "/ranking", "/ranking?filtro=mes", "/ranking?filtro=ano",
+                "/medias", "/medias?visao=mes", "/medias?visao=ano", "/ranking", "/ranking?filtro=mes", "/ranking?filtro=ano",
                 "/ranking?filtro=mes&data=2000-01-01", "/sequencia", "/registro"]:
         assert cliente.get(url).status_code == 200, url
     if com_dados:
