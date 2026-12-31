@@ -17,6 +17,15 @@
         {% endfor %}
       </tbody>
     </table>
+    <h3>Médias dos melhores dias ({{ m.unidade }})</h3>
+    <table>
+      <tbody>
+        {% for t in medias_topo[m.chave] %}
+        <tr><th>Top {{ t.topo }}{% if t.dias < t.topo %}<br><small class="fraco">só {{ t.dias }} {{ 'dia' if t.dias == 1 else 'dias' }} até agora</small>{% endif %}</th>
+          <td class="n"><b>{{ t.media|num }}</b></td><td>{{ selo(faixa(m.chave, t.media)) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
     {% else %}<p class="fraco">Ainda não há registros.</p>{% endif %}
   </section>
   {% endfor %}

@@ -91,7 +91,7 @@ def sequencias(datas, hoje):
 
 
 def periodo(visao, ref: date):
-    """Primeiro e último dia da visão (dia, semana de segunda a domingo ou mês)."""
+    """Primeiro e último dia da visão (dia, semana de segunda a domingo, mês ou ano)."""
     if visao == "semana":
         ini = ref - timedelta(days=ref.weekday())
         return ini, ini + timedelta(days=6)
@@ -99,4 +99,6 @@ def periodo(visao, ref: date):
         ini = ref.replace(day=1)
         proximo = (ini + timedelta(days=32)).replace(day=1)
         return ini, proximo - timedelta(days=1)
+    if visao == "ano":
+        return date(ref.year, 1, 1), date(ref.year, 12, 31)
     return ref, ref

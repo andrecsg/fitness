@@ -65,9 +65,35 @@ def test_periodos():
 def test_top10_ordena_e_desempata_pela_data_mais_antiga(con):
     for i in range(12):
         banco.salvar_dia(con, date(2026, 1, i + 1), {"passos": 1000 * min(i, 10)})
-    r = banco.top10(con, "passos")
+    r = banco.melhores_dias(con, "passos", 10)
     assert len(r) == 10
     assert [(x["valor"], x["data"]) for x in r[:2]] == [(10000, "2026-01-11"), (10000, "2026-01-12")]
+
+
+def test_medias_dos_melhores_dias(cliente, con):
+    for i in range(60):
+        banco.salvar_dia(con, date(2026, 1, 1) + timedelta(days=i), {"passos": 1000 * (i + 1)})
+    pagina = cliente.get("/ranking").text
+    assert "<b>55.500</b>" in pagina  # 10 melhores: 51 a 60 mil
+    assert "<b>35.500</b>" in pagina  # 50 melhores: 11 a 60 mil
+    assert "<b>30.500</b>" in pagina  # menos de 100 dias: média dos 60
+    assert pagina.count("só 60 dias até agora") == 1
+
+
+def test_visao_anual_mostra_media_por_mes(cliente, con):
+    banco.salvar_dia(con, date(2025, 2, 1), {"passos": 12000, "calorias": 600, "tempo": 120})
+    banco.salvar_dia(con, date(2025, 2, 28), {"passos": 7001})
+    banco.salvar_dia(con, date(2024, 12, 31), {"passos": 90000})
+    pagina = cliente.get("/?visao=ano&data=2025-06-15").text
+    assert "<h1>2025</h1>" in pagina
+    assert "19.001" in pagina and "9.501" in pagina
+    assert "90.000" not in pagina
+
+
+def test_ordem_dos_campos_no_registro(cliente):
+    pagina = cliente.get("/registro").text
+    posicoes = [pagina.index(f'name="{c}"') for c in ("passos", "tempo", "calorias")]
+    assert posicoes == sorted(posicoes)
 
 
 def test_salvar_dia_e_apagar_valor(cliente, con):
@@ -122,7 +148,7 @@ def test_todas_as_paginas_abrem(cliente, con, com_dados):
     if com_dados:
         banco.salvar_dia(con, HOJE, {"passos": 12345, "calorias": 600, "tempo": 120})
         banco.salvar_dia(con, HOJE - timedelta(days=1), {"passos": 100})
-    for url in ["/", "/?visao=semana", "/?visao=mes", "/?visao=x&data=y", "/?data=2000-01-01",
+    for url in ["/", "/?visao=semana", "/?visao=mes", "/?visao=ano", "/?visao=x&data=y", "/?data=2000-01-01",
                 "/medias", "/medias?visao=mes", "/ranking", "/sequencia", "/registro"]:
         assert cliente.get(url).status_code == 200, url
     if com_dados:

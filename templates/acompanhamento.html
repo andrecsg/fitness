@@ -51,10 +51,29 @@
 <p class="legenda">Faixas: {% for f in FAIXAS %}{{ selo(f) }} {% endfor %}</p>
 {% for c in graficos %}
 <section class="cartao">
-  <h2>{{ c.nome }} por dia{% if c.chave != 'passos' %} ({{ c.unidade }}){% endif %}</h2>
-  <div class="grafico"><canvas id="g-{{ c.chave }}" role="img" aria-label="{{ c.nome }} por dia. Os valores estão na tabela abaixo."></canvas></div>
+  <h2>{% if visao == 'ano' %}{{ c.nome }}: média diária por mês ({{ c.unidade }}){% else %}{{ c.nome }} por dia{% if c.chave != 'passos' %} ({{ c.unidade }}){% endif %}{% endif %}</h2>
+  <div class="grafico"><canvas id="g-{{ c.chave }}" role="img" aria-label="{{ c.nome }}{{ ': média diária por mês' if visao == 'ano' else ' por dia' }}. Os valores estão na tabela abaixo."></canvas></div>
 </section>
 {% endfor %}
+{% if visao == 'ano' %}
+<section class="cartao rolagem">
+  <h2>Média diária por mês</h2>
+  <table>
+    <thead><tr><th>Mês</th>{% for m in METRICAS.values() %}<th class="n">{{ m.rotulo }}</th>{% endfor %}<th class="n">Dias com registro</th><th class="n">Metas completas</th></tr></thead>
+    <tbody>
+      {% for p in periodos if p.ini <= hoje %}
+      <tr>
+        <td><a href="{{ url_for('acompanhamento', visao='mes', data=p.ini) }}">{{ p.nome }}</a></td>
+        {% for chave in METRICAS %}
+        <td class="n">{% if p.medias[chave] is not none %}{{ p.medias[chave]|num }} {{ selo(faixa(chave, p.medias[chave])) }}{% else %}<span class="fraco">Sem registro</span>{% endif %}</td>
+        {% endfor %}
+        <td class="n">{{ p.dias }}</td><td class="n">{{ p.completos }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
 <section class="cartao rolagem">
   <h2>Valores por dia</h2>
   <table>
@@ -73,6 +92,7 @@
     </tbody>
   </table>
 </section>
+{% endif %}
 <script type="application/json" id="dados">{{ graficos|tojson }}</script>
 <script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='graficos.js') }}"></script>

@@ -31,11 +31,11 @@ Valores totais por dia:
 
 ## Telas
 
-1. **Acompanhamento:** visões diária, semanal e mensal. A diária mostra valor, faixa e quanto falta para a meta de cada métrica. A semanal e a mensal mostram a evolução por dia, totais, médias e número de dias com meta completa.
+1. **Acompanhamento:** visões diária, semanal, mensal e anual. A diária mostra valor, faixa e quanto falta para a meta de cada métrica. A semanal e a mensal mostram a evolução por dia, totais, médias e número de dias com meta completa. A anual mostra a média diária de cada mês.
 2. **Médias:** média diária de cada métrica por semana (últimas 12) ou por mês (últimos 12), com comparação entre o período atual e o anterior.
-3. **Ranking top 10:** os 10 melhores dias de cada métrica (passos, calorias, tempo ativo), com posição, valor e data. Em caso de empate, a data mais antiga vem primeiro.
+3. **Ranking top 10:** os 10 melhores dias de cada métrica (passos, calorias, tempo ativo), com posição, valor e data. Em caso de empate, a data mais antiga vem primeiro. Abaixo, a média dos 10, 50 e 100 melhores dias; se houver menos dias registrados, usa os existentes e avisa quantos são.
 4. **Sequência:** dias consecutivos com a meta atingida, para cada métrica e para a meta completa. Mostra a sequência atual e o recorde, com as datas de início e fim.
-5. **Registro:** inserir, editar e excluir os totais do dia.
+5. **Registro:** inserir, editar e excluir os totais do dia. Ordem dos campos pedida pelo usuário: passos, tempo ativo, calorias.
 
 Regras de cálculo:
 
@@ -82,7 +82,7 @@ Regras de cálculo:
 O ambiente virtual fica fora do OneDrive, em `%LOCALAPPDATA%\fitness-dashboard\venv`.
 
 ```powershell
-.\iniciar.bat                      # prepara o ambiente se preciso, inicia e abre http://127.0.0.1:5000
+.\iniciar.bat                      # prepara o ambiente se preciso, inicia e abre http://127.0.0.1:5000 no Chrome
 .\iniciar.bat --sem-navegador      # inicia sem abrir o navegador
 & "$env:LOCALAPPDATA\fitness-dashboard\venv\Scripts\python.exe" -m pytest
 ```

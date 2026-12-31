@@ -18,7 +18,7 @@
   <h2>Totais do dia</h2>
   <form method="post" action="{{ url_for('salvar_dia') }}" class="formulario">
     <input type="hidden" name="data" value="{{ dia }}">
-    {% for m in METRICAS.values() %}{{ campo(m.chave, m.rotulo, form_dia.get(m.chave, '')) }}{% endfor %}
+    {% for chave in ['passos', 'tempo', 'calorias'] %}{{ campo(chave, METRICAS[chave].rotulo, form_dia.get(chave, '')) }}{% endfor %}
     <button class="botao principal">Salvar totais</button>
   </form>
   <p class="fraco">Copie os totais que aparecem no relógio. Campo vazio significa sem registro.</p>

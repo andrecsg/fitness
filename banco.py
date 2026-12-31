@@ -59,9 +59,9 @@ def salvar_dia(con, dia, valores):
                 )
 
 
-def top10(con, metrica):
+def melhores_dias(con, metrica, limite):
     return con.execute(
         """SELECT data, valor FROM medicoes WHERE metrica = ? AND valor > 0
-           ORDER BY valor DESC, data ASC LIMIT 10""",
-        (metrica,),
+           ORDER BY valor DESC, data ASC LIMIT ?""",
+        (metrica, limite),
     ).fetchall()

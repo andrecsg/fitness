@@ -2,6 +2,8 @@
 
 import os
 import re
+import socket
+import subprocess
 import sys
 import threading
 import webbrowser
@@ -19,7 +21,8 @@ DATA_MINIMA = date(2000, 1, 1)
 DIAS_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
          "agosto", "setembro", "outubro", "novembro", "dezembro"]
-VISOES = {"dia": "Diário", "semana": "Semanal", "mes": "Mensal"}
+VISOES = {"dia": "Diário", "semana": "Semanal", "mes": "Mensal", "ano": "Anual"}
+MEDIAS_TOPO = (10, 50, 100)
 
 
 # ---------- formatação e leitura de valores ----------
@@ -63,6 +66,36 @@ def con():
     if "con" not in g:
         g.con = banco.conectar(current_app.config["BANCO"])
     return g.con
+
+
+def resumir_periodos(visao, limites, registros):
+    """Média diária de cada métrica por semana ou mês, com os dados dos gráficos."""
+    periodos = []
+    for ini, fim in limites:
+        dias = [r for d, r in registros.items() if ini <= d <= fim]
+        periodos.append({
+            "ini": ini,
+            "nome": f"{fmt_data(ini)} a {fmt_data(fim)}" if visao == "semana"
+            else f"{MESES[ini.month - 1]} de {ini.year}",
+            "rotulo": f"{ini:%d/%m}" if visao == "semana" else f"{MESES[ini.month - 1][:3]}/{ini:%y}",
+            "dias": len(dias),
+            "completos": sum(regras.meta_completa(r) for r in dias),
+            "medias": {c: regras.media([r[c] for r in dias if c in r]) for c in METRICAS},
+        })
+    graficos = [
+        {
+            "chave": m.chave,
+            "nome": m.nome,
+            "unidade": m.unidade,
+            "meta": m.meta,
+            "rotulos": [p["rotulo"] for p in periodos],
+            "datas": [p["nome"] for p in periodos],
+            "valores": [p["medias"][m.chave] for p in periodos],
+            "faixas": [regras.faixa(m.chave, p["medias"][m.chave]) for p in periodos],
+        }
+        for m in METRICAS.values()
+    ]
+    return periodos, graficos
 
 
 def criar_app(caminho_banco=None):
@@ -126,16 +159,22 @@ def criar_app(caminho_banco=None):
             }
             for m in METRICAS.values()
         ]
+        periodos = []
+        if visao == "ano":
+            # São dias demais para um gráfico: o ano é mostrado pela média de cada mês.
+            meses = [regras.periodo("mes", date(ini.year, mes, 1)) for mes in range(1, 13)]
+            periodos, graficos = resumir_periodos("mes", meses, registros)
         titulo = {
             "dia": f"{DIAS_SEMANA[ini.weekday()]}, {fmt_data(ini)}",
             "semana": f"{fmt_data(ini)} a {fmt_data(fim)}",
             "mes": f"{MESES[ini.month - 1]} de {ini.year}",
+            "ano": str(ini.year),
         }[visao]
         anterior = ini - timedelta(days=1)
         return render_template(
             "acompanhamento.html",
             visao=visao, visoes=VISOES, titulo=titulo, ref=ref, hoje=hoje, ini=ini, datas=datas,
-            registros=registros, resumo=resumo, graficos=graficos,
+            registros=registros, resumo=resumo, graficos=graficos, periodos=periodos,
             completos=sum(regras.meta_completa(r) for r in registros.values()),
             meta_completa=regras.meta_completa,
             anterior=anterior if anterior >= DATA_MINIMA else None,
@@ -149,37 +188,20 @@ def criar_app(caminho_banco=None):
         while len(limites) < 12:
             limites.insert(0, regras.periodo(visao, limites[0][0] - timedelta(days=1)))
         registros = banco.dias(con(), limites[0][0], limites[-1][1])
-        periodos = []
-        for ini, fim in limites:
-            dias = [r for d, r in registros.items() if ini <= d <= fim]
-            periodos.append({
-                "ini": ini,
-                "nome": f"{fmt_data(ini)} a {fmt_data(fim)}" if visao == "semana"
-                else f"{MESES[ini.month - 1]} de {ini.year}",
-                "rotulo": f"{ini:%d/%m}" if visao == "semana" else f"{MESES[ini.month - 1][:3]}/{ini:%y}",
-                "dias": len(dias),
-                "medias": {c: regras.media([r[c] for r in dias if c in r]) for c in METRICAS},
-            })
-        graficos = [
-            {
-                "chave": m.chave,
-                "nome": m.nome,
-                "unidade": m.unidade,
-                "meta": m.meta,
-                "rotulos": [p["rotulo"] for p in periodos],
-                "datas": [p["nome"] for p in periodos],
-                "valores": [p["medias"][m.chave] for p in periodos],
-                "faixas": [regras.faixa(m.chave, p["medias"][m.chave]) for p in periodos],
-            }
-            for m in METRICAS.values()
-        ]
+        periodos, graficos = resumir_periodos(visao, limites, registros)
         return render_template("medias.html", visao=visao, periodos=periodos, graficos=graficos)
 
     @app.get("/ranking")
     def ranking():
-        return render_template(
-            "ranking.html", rankings={chave: banco.top10(con(), chave) for chave in METRICAS}
-        )
+        rankings, medias_topo = {}, {}
+        for chave in METRICAS:
+            melhores = banco.melhores_dias(con(), chave, max(MEDIAS_TOPO))
+            valores = [r["valor"] for r in melhores]
+            rankings[chave] = melhores[:10]
+            medias_topo[chave] = [
+                {"topo": n, "dias": len(valores[:n]), "media": regras.media(valores[:n])} for n in MEDIAS_TOPO
+            ]
+        return render_template("ranking.html", rankings=rankings, medias_topo=medias_topo)
 
     @app.get("/sequencia")
     def sequencia():
@@ -237,7 +259,26 @@ def criar_app(caminho_banco=None):
     return app
 
 
+def abrir_navegador(url):
+    """Abre no Google Chrome; se ele não estiver instalado, usa o navegador padrão."""
+    for pasta in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        chrome = Path(os.environ.get(pasta, "")) / "Google/Chrome/Application/chrome.exe"
+        if chrome.is_file():
+            subprocess.Popen([str(chrome), url])
+            return
+    webbrowser.open(url)
+
+
+def porta_em_uso():
+    with socket.socket() as s:
+        s.settimeout(1)
+        return s.connect_ex(("127.0.0.1", PORTA)) == 0
+
+
 if __name__ == "__main__":
+    # No Windows, duas cópias podem dividir a porta, e a mais antiga continua respondendo.
+    if porta_em_uso():
+        sys.exit("O site já está aberto em outra janela preta. Feche todas elas e abra o iniciar.bat de novo.")
     if "--sem-navegador" not in sys.argv:
-        threading.Timer(1, webbrowser.open, [f"http://127.0.0.1:{PORTA}"]).start()
+        threading.Timer(1, abrir_navegador, [f"http://127.0.0.1:{PORTA}"]).start()
     criar_app().run(host="127.0.0.1", port=PORTA)
