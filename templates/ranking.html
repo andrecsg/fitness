@@ -27,7 +27,7 @@
       <thead><tr><th>Nº</th><th class="n">Valor ({{ m.unidade }})</th><th>Faixa</th><th>Data</th></tr></thead>
       <tbody>
         {% for r in rankings[m.chave] %}
-        <tr><td>{{ loop.index }}º</td><td class="n"><b>{{ r.valor|num }}</b></td><td>{{ selo(faixa(m.chave, r.valor)) }}</td>
+        <tr><td>{{ loop.index }}º{% if loop.index <= 3 %}<span class="medalha" aria-hidden="true">{{ '🥇🥈🥉'[loop.index0] }}</span>{% endif %}</td><td class="n"><b>{{ r.valor|num }}</b></td><td>{{ selo(faixa(m.chave, r.valor)) }}</td>
           <td><a href="{{ url_for('acompanhamento', data=r.data) }}">{{ r.data|data }}</a></td></tr>
         {% endfor %}
       </tbody>

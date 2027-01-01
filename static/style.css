@@ -25,6 +25,7 @@ h1 { font-size: 1.5rem; margin: 0; flex: 1 1 auto; }
 h2 { font-size: 1rem; margin: 0 0 8px; }
 .icone { height: 34px; width: auto; vertical-align: middle; margin-right: 8px; color: var(--acao); }
 .historico .icone { height: 24px; }
+.medalha { margin-left: 4px; font-size: 1.25rem; line-height: 1; vertical-align: middle; }
 h3 { font-size: .95rem; margin: 20px 0 4px; }
 a { color: #1d57b0; }
 p { margin: 0 0 8px; }

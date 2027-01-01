@@ -120,6 +120,17 @@ def test_paginas_top_50_e_100(cliente, con):
     assert cliente.get("/ranking/20").status_code == 404
 
 
+def test_medalhas_nos_tres_primeiros(cliente, con):
+    for i in range(5):
+        banco.salvar_dia(con, date(2025, 1, 1) + timedelta(days=i), {"passos": 1000 + i})
+    for url in ("/ranking", "/ranking/50", "/ranking/100"):
+        pagina = cliente.get(url).text
+        for posicao, medalha in enumerate("🥇🥈🥉", 1):
+            assert pagina.count(medalha) == 1
+            assert f'<td>{posicao}º<span class="medalha" aria-hidden="true">{medalha}</span></td>' in pagina
+        assert "<td>4º</td>" in pagina
+
+
 def test_visao_anual_mostra_media_por_mes(cliente, con):
     banco.salvar_dia(con, date(2025, 2, 1), {"passos": 12000, "calorias": 600, "tempo": 120})
     banco.salvar_dia(con, date(2025, 2, 28), {"passos": 7001})
